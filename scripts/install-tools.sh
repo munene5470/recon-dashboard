@@ -13,7 +13,16 @@ install_go_tool() {
   local module="$2"
 
   echo "[tools] installing ${name} (${module})"
-  go install "$module"
+  local attempt
+  for attempt in 1 2 3; do
+    if go install "$module"; then
+      break
+    fi
+    if [[ "$attempt" -lt 3 ]]; then
+      echo "[tools] download failed for ${name}; retrying (${attempt}/3)" >&2
+      sleep 15
+    fi
+  done
 
   if [[ ! -x "${GOBIN}/${name}" ]]; then
     echo "[tools] failed to install ${name}: ${GOBIN}/${name} was not created" >&2
