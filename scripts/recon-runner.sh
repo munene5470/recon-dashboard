@@ -277,6 +277,7 @@ if [[ "${#SKIPPED_STAGES[@]}" -gt 0 ]]; then
   skipped_values=$(printf '"%s",' "${SKIPPED_STAGES[@]}")
   skipped_json="[${skipped_values%,}]"
 fi
+cp "$OUT/alive/alive.txt" "$OUT/report/live-urls.txt"
 cat > "$OUT/findings/findings.json" <<EOF
 {"target":"$TARGET","generated":"$(date -Iseconds)","pipeline_status":"$PIPELINE_STATUS","failed_stages":$failed_json,"skipped_stages":$skipped_json,"summary":{"subdomains":$TOTAL_SUBS,"resolved_hosts":$(count_lines "$OUT/dns/resolved.txt"),"alive_urls":$(count_lines "$OUT/alive/alive.txt"),"open_ports":$(count_lines "$OUT/ports/open-ports.txt"),"crawl_urls":$(count_lines "$OUT/crawl/all_urls.txt"),"js_urls":$(count_lines "$OUT/js/js_urls.txt"),"tls_metadata":$(count_lines "$OUT/tls/observations.jsonl"),"api_candidates":$(count_lines "$OUT/api/endpoints.txt"),"header_findings":$(grep -o 'missing_security_headers' "$OUT/misconfig/findings.json" 2>/dev/null | wc -l | tr -d ' '),"nuclei_findings":$(count_lines "$OUT/vulns/nuclei.jsonl")}}
 EOF
@@ -300,7 +301,13 @@ Skipped stages: ${SKIPPED_STAGES[*]:-none}
 - HTTP header observations: see misconfig/findings.json
 - Nuclei findings: $(count_lines "$OUT/vulns/nuclei.jsonl")
 
+## Live HTTP URLs confirmed by httpx
+
+$(if [[ -s "$OUT/report/live-urls.txt" ]]; then sed 's/^/- /' "$OUT/report/live-urls.txt"; else printf '%s\n' 'No live HTTP URLs were confirmed.'; fi)
+
 Artifacts:
+- report/live-urls.txt
+- alive/alive.txt
 - ports/nmap-services.nmap
 - ports/nmap-services.xml
 - ports/nmap-os.txt

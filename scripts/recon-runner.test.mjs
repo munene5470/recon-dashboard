@@ -107,5 +107,11 @@ done
   assert.match(candidates, /dns-only\.example\.invalid/);
   assert.doesNotMatch(candidates, /outside\.invalid/);
   assert.match(fs.readFileSync(path.join(outputDir, 'subs', 'raw', 'gau.urls'), 'utf8'), /\/archive/);
+  const liveUrls = fs.readFileSync(path.join(outputDir, 'report', 'live-urls.txt'), 'utf8');
+  assert.match(liveUrls, /https:\/\/live\.example\.invalid\//);
+  assert.doesNotMatch(liveUrls, /dns-only\.example\.invalid/);
+  const report = fs.readFileSync(path.join(outputDir, 'report', 'report.md'), 'utf8');
+  assert.match(report, /Live HTTP URLs confirmed by httpx/);
+  assert.match(report, /https:\/\/live\.example\.invalid\//);
   assert.match(fs.readFileSync(path.join(outputDir, 'findings', 'findings.json'), 'utf8'), /completed_with_warnings/);
 });

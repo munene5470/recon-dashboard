@@ -38,7 +38,7 @@ Docker Compose binds the dashboard to `127.0.0.1:4000` and persists the SQLite d
 - Queued jobs survive server restarts. A scan that was running during restart is marked failed as interrupted.
 - Cancel queued or running work from the dashboard. Running process groups are terminated with a grace period.
 - A scan with skipped or failed phases is marked `completed_with_warnings`.
-- After a scan reaches a terminal state, use **Download PDF** in its scan details to generate a formatted report with coverage metrics, stage outcomes, and scope limitations.
+- After a scan reaches a terminal state, use **Download PDF** in its scan details to generate a formatted report with coverage metrics, confirmed live HTTP URLs, stage outcomes, and scope limitations. The report stage also exposes the complete URL list as `report/live-urls.txt`.
 
 ## Coverage and limitations
 

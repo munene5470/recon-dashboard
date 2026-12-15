@@ -29,7 +29,7 @@ function statusColor(status) {
   return colors.red;
 }
 
-export function createScanReportPdf(scan, stages) {
+export function createScanReportPdf(scan, stages, liveUrls = []) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
@@ -154,6 +154,19 @@ export function createScanReportPdf(scan, stages) {
       doc.moveTo(doc.page.margins.left, doc.y + 4).lineTo(doc.page.margins.left + width, doc.y + 4).strokeColor(colors.line).lineWidth(0.4).stroke();
       doc.moveDown(0.45);
     });
+
+    heading('Live HTTP URLs', `${liveUrls.length} URL${liveUrls.length === 1 ? '' : 's'} confirmed by httpx.`);
+    if (!liveUrls.length) {
+      doc.fillColor(colors.muted).font('Helvetica').fontSize(8).text('No live HTTP URLs were confirmed.', { width });
+    } else {
+      liveUrls.forEach((url, index) => {
+        const line = `${index + 1}. ${url}`;
+        const lineHeight = doc.heightOfString(line, { width, font: 'Helvetica', fontSize: 8 });
+        if (doc.y + lineHeight + 5 > bottom()) doc.addPage();
+        doc.fillColor(colors.ink).font('Helvetica').fontSize(8).text(line, { width, lineGap: 2 });
+        doc.moveDown(0.25);
+      });
+    }
 
     const disabledStages = stages.filter((stage) => /disabled/i.test(stage.name));
     if (disabledStages.length) {

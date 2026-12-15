@@ -32,7 +32,10 @@ test('creates a multipage PDF with scan and pipeline details', async () => {
   }));
   stages[10].name = 'Active injection checks (disabled)';
 
-  const pdf = await createScanReportPdf(scan, stages);
+  const pdf = await createScanReportPdf(scan, stages, [
+    'https://www.example.com/',
+    'https://api.example.com/status',
+  ]);
 
   assert.ok(pdf.subarray(0, 5).equals(Buffer.from('%PDF-')));
   assert.ok(pdf.includes(Buffer.from('%%EOF')));

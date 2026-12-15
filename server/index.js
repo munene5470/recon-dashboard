@@ -265,7 +265,11 @@ app.get('/api/scans/:id/report.pdf', (req, res) => db.get('SELECT * FROM scans W
   db.all('SELECT * FROM scan_stages WHERE scan_id = ? ORDER BY phase', [scan.id], async (stageError, stages) => {
     if (stageError) return res.status(500).json({ error: stageError.message });
     try {
-      const pdf = await createScanReportPdf(scan, stages);
+      const liveUrlsPath = safeArtifactPath(scan, 'alive/alive.txt');
+      const liveUrls = liveUrlsPath && fs.existsSync(liveUrlsPath)
+        ? fs.readFileSync(liveUrlsPath, 'utf8').split(/\r?\n/).filter(Boolean)
+        : [];
+      const pdf = await createScanReportPdf(scan, stages, liveUrls);
       const filename = `recon-report-${String(scan.target).replace(/[^a-zA-Z0-9.-]/g, '-')}-${scan.id}.pdf`;
       res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${filename}"` }).send(pdf);
     } catch (pdfError) {
