@@ -9,7 +9,9 @@
     "server": "node server/index.js",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "test": "node --test",
+    "dry-run": "node --test scripts/analyze-inventory.test.mjs scripts/dry-run-runner.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -25,5 +27,8 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "vite": "^8.3.0"
+  },
+  "overrides": {
+    "tar": "8.0.2"
   }
 }

@@ -2,10 +2,13 @@ services:
   recon-dashboard:
     build: .
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     environment:
       PORT: 4000
       NODE_ENV: production
+      MAX_CONCURRENT_SCANS: 1
+      SCAN_TIMEOUT_MS: 2700000
+      RECON_DRY_RUN: ${RECON_DRY_RUN:-false}
     volumes:
       - ./data:/app/data
       - ./recon-output:/app/recon-output

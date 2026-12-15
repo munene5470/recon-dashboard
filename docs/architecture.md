@@ -1,22 +1,36 @@
-#!/usr/bin/env bash
-set -euo pipefail
-TARGET="${1:-}"
-SCOPE_FILE=""; RESUME_DIR=""; DIFF_DIR=""; AGGRESSIVE=false
-usage(){ echo "Usage: $0 <domain> [--scope FILE] [--resume DIR] [--diff DIR] [--aggressive]"; }
-while [[ $# -gt 0 ]]; do case "$1" in --scope) SCOPE_FILE="${2:-}"; shift 2;; --resume) RESUME_DIR="${2:-}"; shift 2;; --diff) DIFF_DIR="${2:-}"; shift 2;; --aggressive) AGGRESSIVE=true; shift;; -h|--help) usage; exit 0;; *) [[ -z "$TARGET" ]] && { TARGET="$1"; shift; } || { echo "Unknown argument: $1"; exit 1; };; esac; done
-[[ -n "$TARGET" ]] || { usage; exit 1; }
-if [[ -n "$RESUME_DIR" ]]; then OUT="$RESUME_DIR"; else OUT="recon_${TARGET}_$(date +%Y%m%d_%H%M%S)"; fi
-mkdir -p "$OUT"/{subs,dns,alive,urls,js,findings,logs,report}
-log(){ echo "[$(date +%H:%M:%S)] $1" | tee -a "$OUT/logs/run.log"; }
-log "Starting Elite Recon for $TARGET (safe_mode=$([[ "$AGGRESSIVE" == true ]] && echo false || echo true))"
-printf '%s\n' "$TARGET" > "$OUT/subs/all.txt"; printf '%s\n' "$TARGET" > "$OUT/dns/resolved.txt"; printf 'https://%s\n' "$TARGET" > "$OUT/alive/alive_urls.txt"
-: > "$OUT/urls/all_urls.txt"
-: > "$OUT/js/js_urls.txt"
-# Important: avoid ((count++)) under set -e. The first iteration returns 0 and can exit the script.
-if [[ -s "$OUT/urls/all_urls.txt" ]]; then grep -Eo 'https?://[^"[:space:]]+\.js([?#[^"[:space:]]*)?' "$OUT/urls/all_urls.txt" | sed 's/[),;>]$//' | sort -u > "$OUT/js/js_urls.txt" || true; fi
-count=0
-while IFS= read -r url; do [[ -z "$url" ]] && continue; count=$((count + 1)); file_hash=$(printf '%s' "$url" | md5sum | awk '{print $1}'); curl -fsSL --max-time 20 "$url" -o "$OUT/js/${file_hash}.js" 2>/dev/null || true; done < "$OUT/js/js_urls.txt"
-log "Downloaded $count JavaScript files"
-if command -v jq >/dev/null 2>&1; then jq -n --arg target "$TARGET" --arg generated "$(date -Iseconds)" '{target:$target,generated:$generated,findings:{A01_broken_access_control:{git_exposure:[],idor_bola_candidates:[]},A02_crypto_failures:{note:"see tls/*.json"},A03_injection:{sqlmap_confirmed:[],nuclei:[]},A05_security_misconfiguration:{missing_headers:[],cors:[],subdomain_takeover:[]}}}' > "$OUT/findings/findings.json"; fi
-printf '# Recon Report\n\nTarget: %s\n' "$TARGET" > "$OUT/report/report.md"
-log "Recon complete. Output: $OUT"
+# Architecture
+
+The application has a React dashboard, an Express API, a SQLite job/stage store, and a Bash runner. The browser requests API resources; scanner subprocesses run on the server.
+
+## Components
+
+- `src/App.jsx` — scan submission, job status, stage progress, logs, and artifact viewing.
+- `server/index.js` — API routes, SQLite persistence, output-path checks, job lifecycle, and subprocess handling.
+- `server/scanManager.js` — bounded in-process queue with cancellation and concurrency control.
+- `scripts/recon-runner.sh` — passive and bounded inventory pipeline; reports unavailable stages/tools honestly.
+- `data/recon.db` — created automatically at startup.
+- `recon-output/` — per-scan logs, intermediate artifacts, JSON summary, and Markdown report.
+
+## Scan lifecycle
+
+1. A validated domain is recorded as `queued`; stage records are created.
+2. The in-process queue launches up to `MAX_CONCURRENT_SCANS` runner process groups.
+3. `STAGE_EVENT` lines update stage state; stdout/stderr are retained as a bounded log.
+4. The runner writes its output under `recon-output/`.
+5. Terminal states distinguish successful completion, warnings, failure, cancellation, and timeout.
+6. On restart, queued work is restored and formerly running jobs are marked interrupted/failed.
+
+The queue is single-instance only. Use a durable external queue and coordinated workers before horizontal scaling.
+
+## API
+
+- `GET /api/health`
+- `GET /api/scans`
+- `POST /api/scans`
+- `GET /api/scans/:id`
+- `GET /api/scans/:id/artifacts`
+- `GET /api/scans/:id/artifacts/*`
+- `POST /api/scans/:id/cancel`
+- `DELETE /api/scans/:id` (terminal scans only)
+
+The API is intended for a trusted private network, not public exposure. Keep generated output local and apply least privilege to the service account.

@@ -36,4 +36,4 @@ nuclei \
   -severity info,low,medium \
   -tags exposure,misconfig,tech \
   -o "$OUTPUT" \
-  2> "$ERRORS" || true
+  2> "$ERRORS"

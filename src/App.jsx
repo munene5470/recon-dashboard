@@ -86,15 +86,29 @@ export default function App() {
     setSelected(null); setSelectedId(null); setArtifacts([]); setArtifact(''); setToolStatuses([]); await fetchScans();
   };
 
+  const cancelScan = async () => {
+    if (!selected) return;
+    setError('');
+    try {
+      const response = await fetch(`/api/scans/${selected.id}/cancel`, { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to cancel scan');
+      await fetchSelected(selected.id);
+      await fetchScans();
+    } catch (err) { setError(err.message); }
+  };
+
   const stages = selected?.stages || [];
-  const processed = stages.filter((stage) => ['completed', 'skipped', 'failed'].includes(stage.status)).length;
+  const processed = stages.filter((stage) => ['completed', 'skipped', 'failed', 'simulated'].includes(stage.status)).length;
   const completed = stages.filter((stage) => stage.status === 'completed').length;
+  const simulated = stages.filter((stage) => stage.status === 'simulated').length;
+  const skipped = stages.filter((stage) => stage.status === 'skipped').length;
   const running = stages.find((stage) => stage.status === 'running');
   const progress = stages.length ? Math.round((processed / stages.length) * 100) : 0;
   const toolsProcessed = toolStatuses.filter((tool) => ['completed', 'skipped', 'failed'].includes(tool.status)).length;
   const toolsTotal = toolStatuses.length;
   const toolsPercent = toolsTotal ? Math.round((toolsProcessed / toolsTotal) * 100) : 0;
-  const resultFiles = useMemo(() => artifacts.filter((item) => item.path.startsWith('subs/') || item.path.startsWith('findings/') || item.path.startsWith('report/')), [artifacts]);
+  const resultFiles = useMemo(() => artifacts.filter((item) => ['subs/', 'findings/', 'report/', 'tls/', 'api/', 'misconfig/'].some((prefix) => item.path.startsWith(prefix))), [artifacts]);
 
   return <div className="app-shell">
     <aside className="sidebar"><div className="brand-block"><div className="brand-mark">ER</div><div><h1>Elite Recon</h1><small>Staged pipeline</small></div></div>
@@ -102,9 +116,10 @@ export default function App() {
       {error && <div className="error-box">{error}</div>}<p className="side-note">Only assess domains you are authorized to test. Results and progress refresh automatically.</p>
     </aside>
     <main className="main-panel"><header className="topbar"><div><p className="eyebrow">PIPELINE CONTROL</p><h2>Recon workspace</h2></div><button className="ghost-button" type="button" onClick={fetchScans}>Refresh</button></header>
-      {loading ? <div className="empty-state">Loading…</div> : <div className="scan-list">{scans.length ? scans.map((scan) => <button type="button" key={scan.id} className={`scan-item ${selectedId === scan.id ? 'active' : ''}`} onClick={() => setSelectedId(scan.id)}><div className="scan-meta-row"><strong>{scan.target}</strong><span className={`status status-${scan.status}`}>{scan.status}</span></div><small>{new Date(scan.created_at).toLocaleString()}</small></button>) : <div className="empty-state">No scans yet.</div>}</div>}
-      {selected && <section className="details-panel"><div className="details-header"><div><p className="eyebrow">ACTIVE SCAN</p><h3>{selected.target}</h3><small>{selected.output_dir}</small></div><div className="action-row"><span className={`status status-${selected.status}`}>{selected.status}</span><button className="danger-button" type="button" onClick={deleteScan}>Delete scan</button></div></div>
-        <div className="progress-label"><span>{processed} / {stages.length || 16} stages processed · {completed} completed</span><strong>{progress}%</strong></div><div className="progress-track"><div style={{ width: `${progress}%` }} /></div>
+      {loading ? <div className="empty-state">Loading…</div> : <div className="scan-list">{scans.length ? scans.map((scan) => <button type="button" key={scan.id} className={`scan-item ${selectedId === scan.id ? 'active' : ''}`} onClick={() => setSelectedId(scan.id)}><div className="scan-meta-row"><strong>{scan.target}</strong><span className={`status status-${scan.status}`}>{scan.status.replaceAll('_', ' ')}</span></div><small>{new Date(scan.created_at).toLocaleString()}</small></button>) : <div className="empty-state">No scans yet.</div>}</div>}
+      {selected && <section className="details-panel"><div className="details-header"><div><p className="eyebrow">SCAN DETAILS</p><h3>{selected.target}</h3><small>{selected.output_dir}</small></div><div className="action-row"><span className={`status status-${selected.status}`}>{selected.status.replaceAll('_', ' ')}</span>{['queued', 'running'].includes(selected.status) ? <button className="danger-button" type="button" onClick={cancelScan}>Cancel scan</button> : <button className="danger-button" type="button" onClick={deleteScan}>Delete scan</button>}</div></div>
+        {selected.status === 'simulated' && <div className="simulation-notice">Offline simulation — synthetic artifacts only. No target was contacted and no security checks were performed.</div>}
+        <div className="progress-label"><span>{selected.status === 'simulated' ? `${simulated} simulated · ${skipped} skipped (not run)` : `${processed} / ${stages.length || 16} stages processed · ${completed} completed`}</span><strong>{progress}%</strong></div><div className="progress-track"><div style={{ width: `${progress}%` }} /></div>
         {running ? <div className="running-banner"><span className="pulse-dot" /> <span>Currently running:</span><strong>{running.message || running.name}</strong><small>Phase {String(running.phase).padStart(2, '0')} · {running.name}</small></div> : <p className="running-note">No stage is currently running.</p>}
         {toolsTotal > 0 && <div className="tool-progress"><div className="progress-label"><span>Phase 1 tools: {toolsProcessed} / {toolsTotal} processed</span><strong>{toolsPercent}%</strong></div><div className="progress-track small"><div style={{ width: `${toolsPercent}%` }} /></div><div className="tool-badges">{toolStatuses.map((tool) => <span className={`tool-badge tool-${tool.status}`} key={tool.tool}><b>{tool.tool}</b><small>{tool.status}{tool.count !== undefined ? ` · ${tool.count}` : ''}</small></span>)}</div></div>}
         <div className="stage-list">{stages.map((stage) => <div className={`stage-row ${stage.status === 'running' ? 'stage-row-running' : ''}`} key={stage.stage_key}><div className="stage-number">{String(stage.phase).padStart(2, '0')}</div><div className="stage-main"><strong>{stage.name}</strong><small>{stage.priority} priority · {stage.message || 'Waiting'}</small></div><span className={statusClass(stage.status)}>{stage.status}</span></div>)}</div>

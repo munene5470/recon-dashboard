@@ -4,7 +4,7 @@ FROM node:20-bookworm-slim AS build
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
 RUN npm run build
 
@@ -44,7 +44,7 @@ RUN apt-get update \
 RUN go version && node --version && npm --version
 
 COPY package*.json ./
-RUN npm install --omit=dev \
+RUN npm ci --omit=dev \
     && npm rebuild sqlite3 --build-from-source
 
 COPY --from=build /app/dist ./dist
