@@ -4,7 +4,7 @@ React/Vite dashboard and Node/Express API for running bounded inventory scans ag
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22+
 - Bash and common command-line utilities
 - Optional scanners such as Subfinder, Assetfinder, dnsx, httpx, Nmap, Katana, and Nuclei for the corresponding inventory stages
 
