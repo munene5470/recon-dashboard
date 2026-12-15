@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" fill="none">
+  <defs>
+    <linearGradient id="wash" x1="800" y1="0" x2="800" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff4fae" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ff4fae" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="1070" y1="160" x2="1390" y2="590" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff8bcc" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#bd62ff" stop-opacity=".12"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" stroke="#f6b6dc" stroke-opacity=".055"/>
+      <circle cx="1" cy="1" r="1.25" fill="#ff8bcc" fill-opacity=".26"/>
+    </pattern>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(460 0 0 370 1230 350)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e83d9a" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#e83d9a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="#0a0c15" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#wash)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#glow)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#grid)" d="M0 0h1600v1000H0z"/>
+  <g stroke="#ff73bd" stroke-opacity=".18" stroke-width="2">
+    <path d="M0 180h250l72 72h140"/>
+    <path d="M0 198h230l72 72h92"/>
+    <path d="M1600 160h-170l-60 60h-120"/>
+    <path d="M1600 184h-150l-60 60h-92"/>
+    <path d="M1600 770h-220l-74-74h-130"/>
+    <path d="M0 810h180l84-84h170"/>
+    <path d="M0 832h154l84-84h116"/>
+  </g>
+  <g fill="#ff8bcc" fill-opacity=".4">
+    <circle cx="462" cy="324" r="4"/><circle cx="1348" cy="220" r="4"/>
+    <circle cx="1300" cy="696" r="4"/><circle cx="426" cy="726" r="4"/>
+  </g>
+  <g transform="translate(1070 200)" stroke="url(#shield)" stroke-width="3">
+    <path d="M160 0 300 52v124c0 100-60 190-140 230C80 366 20 276 20 176V52L160 0Z"/>
+    <path d="M160 30 274 72v104c0 80-45 152-114 193-69-41-114-113-114-193V72l114-42Z"/>
+    <path d="M160 105v142M89 176h142" stroke-opacity=".62"/>
+    <circle cx="160" cy="176" r="43" stroke-opacity=".6"/>
+  </g>
+  <g fill="#ffc5e5" fill-opacity=".35" font-family="monospace" font-size="12">
+    <text x="1130" y="680">ENCRYPTION / VERIFIED</text>
+    <text x="120" y="930">LOCAL SECURITY WORKSPACE</text>
+    <text x="1380" y="920">0x7F 0xA1</text>
+  </g>
+</svg>

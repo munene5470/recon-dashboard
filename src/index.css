@@ -1,32 +1,34 @@
 :root {
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #e7edf5;
-  background: #0a0f16;
+  color: #ffe8f5;
+  background: #0a0c15;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   color-scheme: dark;
   font-optical-sizing: auto;
   font-weight: 400;
-  --surface: #101720;
-  --surface-raised: #141e29;
-  --surface-hover: #192532;
-  --border: #243242;
-  --border-soft: #1d2a37;
-  --text: #e7edf5;
-  --muted: #91a0b2;
-  --faint: #647487;
-  --teal: #45d6bd;
+  --surface: #15131d;
+  --surface-raised: #201724;
+  --surface-hover: #2b1c2b;
+  --border: #493047;
+  --border-soft: #342335;
+  --text: #ffe8f5;
+  --muted: #d3aec5;
+  --faint: #a9879e;
+  --teal: #ff65b9;
+  --pink: #ff65b9;
+  --pink-soft: #ffacd8;
   --blue: #69a8ff;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-width: 320px; min-height: 100%; }
-body { min-height: 100vh; background: #0a0f16; }
+body { min-height: 100vh; background: #0a0c15; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
-.app-shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; background: radial-gradient(ellipse at 70% -22%, #14202d 0, transparent 48%), #0a0f16; }
+.app-shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; background-color: #0a0c15; background-image: linear-gradient(90deg, rgba(10,12,21,.94), rgba(10,12,21,.78)), url('/cyber-security-bg.svg'); background-position: center, center; background-size: cover, cover; background-attachment: fixed; }
 .sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 27px 18px 17px; background: rgba(13, 19, 27, .94); border-right: 1px solid #1d2935; }
 .brand-block { display: flex; align-items: center; gap: 12px; margin: 0 3px 37px; color: inherit; text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #26796f; border-radius: 12px; background: linear-gradient(145deg, #173b3a, #102521); color: var(--teal); box-shadow: 0 0 25px #39c7ad18; }
@@ -308,5 +310,31 @@ pre { overflow: auto; margin: 0; border: 1px solid #273440; border-radius: 7px; 
   .sidebar-divider { display: block; margin: 12px 4px; }
   .stage-nav-heading { padding-top: 2px; }
   .stage-nav { flex: 0 1 auto; min-height: 0; max-height: 210px; }
+}
+
+/* Rose cyber-security theme: keep the artwork subdued and text contrast high. */
+.sidebar { background: rgba(15, 11, 21, .94); border-right-color: #39243a; }
+.brand-mark { border-color: #8d3c70; background: linear-gradient(145deg, #49213e, #241426); color: var(--pink); box-shadow: 0 0 25px #ff5ab51c; }
+.brand-block h1 span, .sidebar-link.active > svg, .nav-indicator, .form-icon { color: var(--pink); }
+.sidebar-link.active { background: #351b31; color: #ffc2e4; }
+.nav-indicator { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+.scan-form { border-color: #493047; background: linear-gradient(150deg, #211724, #15121c); }
+.form-icon { background: #3a2035; }
+.scan-form input:focus-visible { outline-color: var(--pink); }
+.primary-button { border-color: #ff83c8; background: linear-gradient(100deg, #ff65b9, #d9409c); color: #210c1a; box-shadow: 0 6px 18px #ff45a420; }
+.eyebrow { color: #ff8acb; }
+.page-heading h2, .card-heading h3, .target-heading h3, .detail-empty h3, .section-title-row h4, .stage-report-heading h4 { color: #ffd1e9; }
+.breadcrumb strong, .metric-card > strong, .detail-stats strong { color: #ffe2f1; }
+.metric-card, .card, .stage-report { border-color: #3c2b3d; background: linear-gradient(150deg, rgba(31, 22, 34, .94), rgba(17, 15, 25, .92) 72%); }
+.metric-icon.blue { background: #3b2035; color: #ff9bd1; }
+.progress-track > div, .tool-progress-line > div { background: linear-gradient(90deg, #dc3e9a, #ff83c8); box-shadow: 0 0 14px #ff65b944; }
+.stage-artifact-item:hover, .stage-artifact-item.active { color: #ff83c8; }
+.stage-nav-item.active { border-color: #70415f; background: #321d30; }
+.stage-nav-item.active .stage-nav-number { color: #ff8acb; }
+.stage-nav-dot.dot-running { background: #ff77c3; box-shadow: 0 0 8px #ff77c399; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--pink); }
+
+@media (max-width: 760px) {
+  .app-shell { background-attachment: scroll; }
   .stage-nav-item { min-height: 29px; }
 }
