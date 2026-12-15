@@ -21,6 +21,12 @@ const stageArtifactPrefixes = {
   '15-nuclei': ['vulns/'],
   '16-report': ['findings/', 'report/'],
 };
+const stageGroups = [
+  { title: 'Discovery', phases: [1, 2, 3, 4, 5, 6, 7] },
+  { title: 'Response analysis', phases: [8, 9, 10] },
+  { title: 'Security phases', phases: [11, 12, 13, 14, 15] },
+  { title: 'Reporting', phases: [16] },
+];
 
 function Icon({ name, size = 18 }) {
   const paths = {
@@ -239,19 +245,26 @@ export default function App() {
         <div className="stage-nav-heading"><span className="sidebar-label">STAGE REPORTS</span><span>{stages.length || 16}</span></div>
         {!selected && <div className="stage-nav-empty">Select a scan to view stage reports.</div>}
         {selected && <nav className="stage-nav" aria-label="Pipeline stage reports">
-          {stages.map((stage) => (
-            <button
-              type="button"
-              key={stage.stage_key}
-              className={`stage-nav-item ${activeStage?.stage_key === stage.stage_key ? 'active' : ''}`}
-              onClick={() => { setActiveStageKey(stage.stage_key); setArtifact(''); }}
-              aria-current={activeStage?.stage_key === stage.stage_key ? 'page' : undefined}
-            >
-              <span className="stage-nav-number">{String(stage.phase).padStart(2, '0')}</span>
-              <span className="stage-nav-name">{stage.name}</span>
-              <span className={`stage-nav-dot dot-${stage.status}`} title={stage.status} />
-            </button>
-          ))}
+          {stageGroups.map((group) => {
+            const groupStages = stages.filter((stage) => group.phases.includes(stage.phase));
+            if (!groupStages.length) return null;
+            return <div className="stage-nav-group" key={group.title}>
+              <p>{group.title}</p>
+              {groupStages.map((stage) => (
+                <button
+                  type="button"
+                  key={stage.stage_key}
+                  className={`stage-nav-item ${activeStage?.stage_key === stage.stage_key ? 'active' : ''}`}
+                  onClick={() => { setActiveStageKey(stage.stage_key); setArtifact(''); }}
+                  aria-current={activeStage?.stage_key === stage.stage_key ? 'page' : undefined}
+                >
+                  <span className="stage-nav-number">{String(stage.phase).padStart(2, '0')}</span>
+                  <span className="stage-nav-name">{stage.name}</span>
+                  <span className={`stage-nav-dot dot-${stage.status}`} title={stage.status} />
+                </button>
+              ))}
+            </div>;
+          })}
         </nav>}
 
         <div className="sidebar-note"><Icon name="shield" size={16} /><p>Only assess systems you own or have explicit permission to test.</p></div>
@@ -265,7 +278,7 @@ export default function App() {
         </header>
 
         <section className="page-heading">
-          <div><p className="eyebrow">RECONNAISSANCE</p><h2>Scan overview</h2><p className="page-subtitle">Monitor discovery jobs, inspect pipeline stages, and review collected artifacts.</p></div>
+          <div><p className="eyebrow">{selected ? `SCAN #${selected.id} · ${selected.target}` : 'RECONNAISSANCE'}</p><h2>{activeStage ? activeStage.name : 'Scan overview'}</h2><p className="page-subtitle">{activeStage ? 'Track this phase and review its artifacts as they become available.' : 'Monitor discovery jobs, inspect pipeline stages, and review collected artifacts.'}</p></div>
           <div className="heading-date"><span>LOCAL TIME</span><strong>{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</strong></div>
         </section>
 

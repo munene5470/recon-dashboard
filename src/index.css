@@ -26,7 +26,7 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
-.app-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; background: radial-gradient(ellipse at 70% -22%, #14202d 0, transparent 48%), #0a0f16; }
+.app-shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; background: radial-gradient(ellipse at 70% -22%, #14202d 0, transparent 48%), #0a0f16; }
 .sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 27px 18px 17px; background: rgba(13, 19, 27, .94); border-right: 1px solid #1d2935; }
 .brand-block { display: flex; align-items: center; gap: 12px; margin: 0 3px 37px; color: inherit; text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #26796f; border-radius: 12px; background: linear-gradient(145deg, #173b3a, #102521); color: var(--teal); box-shadow: 0 0 25px #39c7ad18; }
@@ -257,12 +257,14 @@ pre { overflow: auto; margin: 0; border: 1px solid #273440; border-radius: 7px; 
 .stage-nav-heading .sidebar-label { padding: 0; color: inherit; }
 .stage-nav-heading > span:last-child { padding: 3px 6px; border: 1px solid #2b3945; border-radius: 5px; color: #9cabb8; font-size: 8px; letter-spacing: 0; }
 .stage-nav { display: grid; flex: 1 1 auto; min-height: 100px; overflow-x: hidden; overflow-y: auto; gap: 2px; padding: 0 2px 6px; scrollbar-color: #354452 transparent; scrollbar-width: thin; }
-.stage-nav-item { display: grid; grid-template-columns: 25px minmax(0, 1fr) 7px; align-items: center; gap: 7px; width: 100%; min-height: 32px; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #9dacba; text-align: left; }
+.stage-nav-item { display: grid; grid-template-columns: 25px minmax(0, 1fr) 7px; align-items: center; gap: 7px; width: 100%; min-height: 34px; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #9dacba; text-align: left; }
 .stage-nav-item:hover { background: #16212b; color: #d7e1e9; }
 .stage-nav-item.active { border-color: #29433f; background: #172a29; color: #e2f2ef; }
 .stage-nav-number { color: #748799; font: 600 9px 'Space Grotesk', sans-serif; }
 .stage-nav-item.active .stage-nav-number { color: #63d1bf; }
-.stage-nav-name { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.stage-nav-name { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.stage-nav-group > p { margin: 11px 8px 4px; color: #718394; font-size: 8px; font-weight: 700; letter-spacing: .85px; text-transform: uppercase; }
+.stage-nav-group:first-child > p { margin-top: 2px; }
 .stage-nav-dot { width: 6px; height: 6px; border-radius: 50%; background: #586777; }
 .dot-running { background: #6bb5ff; box-shadow: 0 0 8px #6bb5ff99; animation: pulse 1.5s infinite; }
 .dot-completed { background: #55c99e; }
