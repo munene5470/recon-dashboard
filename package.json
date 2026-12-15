@@ -11,7 +11,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "start": "node server/index.js",
     "test": "node --test",
-    "dry-run": "node --test scripts/analyze-inventory.test.mjs scripts/dry-run-runner.test.mjs"
+    "dry-run": "node --test scripts/analyze-inventory.test.mjs scripts/dry-run-runner.test.mjs scripts/recon-runner.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

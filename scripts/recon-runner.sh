@@ -26,7 +26,22 @@ stage(){
   esac
 }
 count_lines(){ [[ -f "$1" ]] && wc -l < "$1" | tr -d ' ' || echo 0; }
-normalize(){ sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s#^https?://##I; s#^[*.]+##; s#/.*##' | tr '[:upper:]' '[:lower:]' | grep -E "(^|\.)${TARGET//./\\.}$" || true; }
+normalize(){
+  awk -v target="$TARGET" '
+    {
+      host = tolower($0)
+      sub(/^[[:space:]]+/, "", host)
+      sub(/[[:space:]]+$/, "", host)
+      sub(/^https?:\/\//, "", host)
+      sub(/[\/?#].*$/, "", host)
+      sub(/:[0-9]+$/, "", host)
+      sub(/^\*\./, "", host)
+      sub(/\.$/, "", host)
+      if (host ~ /^[a-z0-9.-]+$/ &&
+          (host == target || (length(host) > length(target) &&
+          substr(host, length(host) - length(target), length(target) + 1) == "." target))) print host
+    }' | sort -u
+}
 
 run_stage(){
   local key="$1" description="$2"; shift 2
@@ -78,10 +93,35 @@ for tool in subfinder assetfinder; do
     : > "$file"; printf '{"tool":"%s","status":"skipped","count":0}\n' "$tool" >> "$OUT/subs/tool-status.ndjson"
   fi
 done
+for tool in gau waybackurls; do
+  urls_file="$OUT/subs/raw/$tool.urls"
+  hosts_file="$OUT/subs/raw/$tool.txt"
+  if command -v "$tool" >/dev/null 2>&1; then
+    if [[ "$tool" == gau ]]; then
+      timeout 90s gau --subs "$TARGET" > "$urls_file" 2> "$urls_file.err" || {
+        : > "$hosts_file"
+        printf '{"tool":"%s","status":"failed","count":0,"url_count":%s}\n' "$tool" "$(count_lines "$urls_file")" >> "$OUT/subs/tool-status.ndjson"
+        continue
+      }
+    else
+      timeout 90s bash -c 'printf "%s\n" "$1" | waybackurls' _ "$TARGET" > "$urls_file" 2> "$urls_file.err" || {
+        : > "$hosts_file"
+        printf '{"tool":"%s","status":"failed","count":0,"url_count":%s}\n' "$tool" "$(count_lines "$urls_file")" >> "$OUT/subs/tool-status.ndjson"
+        continue
+      }
+    fi
+    normalize < "$urls_file" > "$hosts_file"
+    printf '{"tool":"%s","status":"completed","count":%s,"url_count":%s}\n' "$tool" "$(count_lines "$hosts_file")" "$(count_lines "$urls_file")" >> "$OUT/subs/tool-status.ndjson"
+  else
+    : > "$urls_file"
+    : > "$hosts_file"
+    printf '{"tool":"%s","status":"skipped","count":0,"url_count":0}\n' "$tool" >> "$OUT/subs/tool-status.ndjson"
+  fi
+done
 { cat "$OUT/subs/raw/"*.txt 2>/dev/null || true; printf '%s\n' "$TARGET"; } | normalize | sort -u > "$OUT/subs/all.txt"
 TOTAL_SUBS=$(count_lines "$OUT/subs/all.txt")
 printf '{"total_unique":%s,"tools":"subs/tool-status.ndjson"}\n' "$TOTAL_SUBS" > "$OUT/subs/comparison.json"
-stage 01-subdomains completed "Passive enumeration complete: $TOTAL_SUBS unique in-scope hosts"
+stage 01-subdomains completed "Passive and archive-source enumeration complete: $TOTAL_SUBS unique in-scope candidate hosts"
 
 phase_dns(){
   : > "$OUT/dns/resolved.txt"
@@ -134,7 +174,6 @@ fi
 phase_nmap(){
   : > "$OUT/ports/nmap-hosts.txt"
   awk '{ gsub(/\r/,""); sub(/^[[:space:]]+/,""); sub(/[[:space:]]+$/,""); sub(/^https?:\/\//,""); sub(/\/.*$/,""); sub(/:[0-9]+$/,""); if ($0 ~ /^[A-Za-z0-9.-]+$/) print tolower($0) }' "$OUT/alive/alive.txt" | sort -u > "$OUT/ports/nmap-hosts.txt"
-  [[ -s "$OUT/ports/nmap-hosts.txt" ]] || cp "$OUT/dns/resolved.txt" "$OUT/ports/nmap-hosts.txt"
   : > "$OUT/ports/nmap-services.nmap"
   : > "$OUT/ports/nmap-services.xml"
   : > "$OUT/ports/nmap-os.txt"
