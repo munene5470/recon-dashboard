@@ -3,6 +3,24 @@ import { useEffect, useMemo, useState } from 'react';
 const terminalStatuses = ['completed', 'completed_with_warnings', 'failed', 'cancelled', 'timed_out', 'simulated'];
 const statusClass = (status) => `status status-${status}`;
 const stageClass = (status) => `stage-status stage-${status}`;
+const stageArtifactPrefixes = {
+  '01-subdomains': ['subs/'],
+  '02-dns': ['dns/'],
+  '03-alive': ['alive/'],
+  '04-ports': ['ports/'],
+  '05-crawl': ['crawl/'],
+  '06-params': ['params/'],
+  '07-tech': ['tech/', 'js/'],
+  '08-tls': ['tls/'],
+  '09-api': ['api/', 'graphql/'],
+  '10-misconfig': ['misconfig/'],
+  '11-injection': ['simulation/11-injection'],
+  '12-access-control': ['simulation/12-access-control'],
+  '13-takeover': ['simulation/13-takeover'],
+  '14-secrets': ['simulation/14-secrets'],
+  '15-nuclei': ['vulns/'],
+  '16-report': ['findings/', 'report/'],
+};
 
 function Icon({ name, size = 18 }) {
   const paths = {
@@ -33,6 +51,7 @@ export default function App() {
   const [scans, setScans] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [activeStageKey, setActiveStageKey] = useState(null);
   const [artifacts, setArtifacts] = useState([]);
   const [artifact, setArtifact] = useState('');
   const [artifactText, setArtifactText] = useState('');
@@ -41,7 +60,6 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
 
   const fetchScans = async () => {
     try {
@@ -127,6 +145,8 @@ export default function App() {
       if (!response.ok) throw new Error(data.error || 'Unable to start scan');
       setForm({ target: '' });
       setSelectedId(data.scan.id);
+      setActiveStageKey(null);
+      setArtifact('');
       await fetchScans();
     } catch (err) {
       setError(err.message);
@@ -171,6 +191,9 @@ export default function App() {
   };
 
   const stages = selected?.stages || [];
+  const activeStage = stages.find((stage) => stage.stage_key === activeStageKey)
+    || stages.find((stage) => stage.status === 'running')
+    || stages[0];
   const processed = stages.filter((stage) => ['completed', 'skipped', 'failed', 'simulated'].includes(stage.status)).length;
   const completed = stages.filter((stage) => stage.status === 'completed').length;
   const simulated = stages.filter((stage) => stage.status === 'simulated').length;
@@ -184,6 +207,10 @@ export default function App() {
     () => artifacts.filter((item) => !item.path.startsWith('logs/')),
     [artifacts],
   );
+  const stageFiles = useMemo(() => {
+    const prefixes = stageArtifactPrefixes[activeStage?.stage_key] || [];
+    return resultFiles.filter((item) => prefixes.some((prefix) => item.path.startsWith(prefix)));
+  }, [activeStage, resultFiles]);
   const activeCount = scans.filter((scan) => ['queued', 'running'].includes(scan.status)).length;
   const finishedCount = scans.filter((scan) => terminalStatuses.includes(scan.status)).length;
   const errorCount = scans.filter((scan) => ['failed', 'timed_out'].includes(scan.status)).length;
@@ -201,8 +228,6 @@ export default function App() {
 
         <div className="sidebar-label">WORKSPACE</div>
         <div className="sidebar-link active"><Icon name="activity" /><span>Scan overview</span><span className="nav-indicator" /></div>
-
-        <div className="sidebar-divider" />
         <form className="scan-form" onSubmit={submit}>
           <div className="form-heading"><span className="form-icon"><Icon name="shield" /></span><div><strong>New scan</strong><small>Authorized targets only</small></div></div>
           <label htmlFor="target-domain">Root domain</label>
@@ -210,13 +235,32 @@ export default function App() {
           <button className="primary-button" type="submit"><span>Start inventory</span><Icon name="arrow" size={16} /></button>
         </form>
 
+        <div className="sidebar-divider" />
+        <div className="stage-nav-heading"><span className="sidebar-label">STAGE REPORTS</span><span>{stages.length || 16}</span></div>
+        {!selected && <div className="stage-nav-empty">Select a scan to view stage reports.</div>}
+        {selected && <nav className="stage-nav" aria-label="Pipeline stage reports">
+          {stages.map((stage) => (
+            <button
+              type="button"
+              key={stage.stage_key}
+              className={`stage-nav-item ${activeStage?.stage_key === stage.stage_key ? 'active' : ''}`}
+              onClick={() => { setActiveStageKey(stage.stage_key); setArtifact(''); }}
+              aria-current={activeStage?.stage_key === stage.stage_key ? 'page' : undefined}
+            >
+              <span className="stage-nav-number">{String(stage.phase).padStart(2, '0')}</span>
+              <span className="stage-nav-name">{stage.name}</span>
+              <span className={`stage-nav-dot dot-${stage.status}`} title={stage.status} />
+            </button>
+          ))}
+        </nav>}
+
         <div className="sidebar-note"><Icon name="shield" size={16} /><p>Only assess systems you own or have explicit permission to test.</p></div>
         <div className="sidebar-footer"><span className="connection-dot" /> API connected <span className="version-tag">LOCAL</span></div>
       </aside>
 
       <main className="main-panel">
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>Scan overview</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{activeStage?.name || 'Scan overview'}</strong></div>
           <div className="topbar-actions"><span className="live-indicator"><i /> LIVE UPDATES</span><button className="icon-button" type="button" onClick={fetchScans} aria-label="Refresh scans"><Icon name="refresh" /></button></div>
         </header>
 
@@ -239,7 +283,7 @@ export default function App() {
             <div className="card-heading"><div><p className="eyebrow">JOB QUEUE</p><h3>Recent scans</h3></div><span className="count-pill">{scans.length}</span></div>
             {loading ? <div className="list-empty"><span className="loading-spinner" />Loading scan history…</div>
               : scans.length ? <div className="scan-list">{scans.map((scan) => (
-                <button type="button" key={scan.id} className={`scan-item ${selectedId === scan.id ? 'active' : ''}`} onClick={() => setSelectedId(scan.id)}>
+                <button type="button" key={scan.id} className={`scan-item ${selectedId === scan.id ? 'active' : ''}`} onClick={() => { setSelectedId(scan.id); setArtifact(''); setActiveStageKey(null); }}>
                   <span className="scan-avatar"><Icon name="activity" size={17} /></span>
                   <span className="scan-item-main"><strong>{scan.target}</strong><small>{formatTime(scan.created_at)}</small></span>
                   <StatusBadge status={scan.status} />
@@ -275,27 +319,24 @@ export default function App() {
 
                 {toolsTotal > 0 && <div className="tool-progress"><div className="section-title-row"><div><p className="eyebrow">DISCOVERY TOOLS</p><h4>Enumeration status</h4></div><span className="subtle-count">{toolsProcessed}/{toolsTotal}</span></div><div className="tool-progress-line"><div style={{ width: `${toolsPercent}%` }} /></div><div className="tool-badges">{toolStatuses.map((tool) => <span className={`tool-badge tool-${tool.status}`} key={tool.tool}><b>{tool.tool}</b><small>{tool.status}{tool.count !== undefined ? ` · ${tool.count}` : ''}</small></span>)}</div></div>}
 
-                <div className="pipeline-section">
-                  <div className="section-title-row"><div><p className="eyebrow">EXECUTION</p><h4>Pipeline stages</h4></div><span className="subtle-count">{stages.length} phases</span></div>
-                  {running && <div className="running-banner"><span className="pulse-dot" /><span><small>NOW RUNNING · PHASE {String(running.phase).padStart(2, '0')}</small><strong>{running.message || running.name}</strong></span></div>}
-                  <div className="stage-list">{stages.map((stage) => (
-                    <div className={`stage-row ${stage.status === 'running' ? 'stage-row-running' : ''}`} key={stage.stage_key}>
-                      <span className="stage-number">{String(stage.phase).padStart(2, '0')}</span>
-                      <span className="stage-main"><strong>{stage.name}</strong><small>{stage.message || `${stage.priority} priority`}</small></span>
-                      <span className={stageClass(stage.status)}><i />{stage.status}</span>
+                <div className="stage-report">
+                  {activeStage ? <>
+                    <div className="stage-report-heading">
+                      <div><p className="eyebrow">PHASE {String(activeStage.phase).padStart(2, '0')} REPORT</p><h4>{activeStage.name}</h4></div>
+                      <span className={stageClass(activeStage.status)}><i />{activeStage.status}</span>
                     </div>
-                  ))}</div>
-                </div>
-
-                <div className="panel-block">
-                  <div className="section-title-row"><div><p className="eyebrow">OUTPUT</p><h4>Artifacts &amp; reports</h4></div></div>
-                  <div className="artifact-actions"><select aria-label="Select an artifact" value={artifact} onChange={(event) => setArtifact(event.target.value)}><option value="">Choose an artifact to preview</option>{resultFiles.map((item) => <option key={item.path} value={item.path}>{item.path} · {item.size} bytes</option>)}</select><button className="secondary-button" type="button" disabled={!artifactText} onClick={copyResults}>{copied ? <><Icon name="check" size={15} /> Copied</> : <><Icon name="file" size={15} /> Copy</>}</button></div>
-                  {artifact ? <pre className="artifact-output">{artifactText}</pre> : <div className="artifact-placeholder"><Icon name="file" size={17} /><span>Select an artifact above to preview its contents.</span></div>}
-                </div>
-
-                <div className="panel-block log-block">
-                  <button className="log-toggle" type="button" onClick={() => setLogOpen(!logOpen)}><span><Icon name="activity" size={16} /> Execution log</span><span>{logOpen ? 'Hide' : 'Show'}</span></button>
-                  {logOpen && <pre className="log-output">{selected.log || 'No log output yet.'}</pre>}
+                    <div className={`stage-progress-card stage-progress-${activeStage.status}`}>
+                      <span className={activeStage.status === 'running' ? 'pulse-dot' : 'stage-progress-marker'} />
+                      <div><strong>{activeStage.status === 'running' ? 'Stage in progress' : activeStage.status === 'queued' ? 'Waiting to run' : `Stage ${activeStage.status}`}</strong><small>{activeStage.message || `${activeStage.priority} priority · Progress updates automatically`}</small></div>
+                    </div>
+                    <div className="stage-artifact-heading"><div><p className="eyebrow">STAGE OUTPUT</p><h5>Reports &amp; artifacts</h5></div><span className="subtle-count">{stageFiles.length} files</span></div>
+                    {stageFiles.length > 0
+                      ? <div className="stage-artifact-list">
+                        {stageFiles.map((item) => <button key={item.path} type="button" className={`stage-artifact-item ${artifact === item.path ? 'active' : ''}`} onClick={() => setArtifact(item.path)}><Icon name="file" size={16} /><span><strong>{item.path}</strong><small>{item.size.toLocaleString()} bytes</small></span><Icon name="arrow" size={14} /></button>)}
+                      </div>
+                      : <div className="artifact-placeholder"><Icon name="file" size={17} /><span>{activeStage.status === 'queued' || activeStage.status === 'running' ? 'Stage output will appear here as this phase runs.' : 'No artifacts were produced for this stage.'}</span></div>}
+                    {artifact && <div className="stage-preview"><div className="stage-preview-heading"><span>{artifact}</span><button className="secondary-button" type="button" disabled={!artifactText} onClick={copyResults}>{copied ? <><Icon name="check" size={14} /> Copied</> : 'Copy'}</button></div><pre className="artifact-output">{artifactText || 'Loading artifact…'}</pre></div>}
+                  </> : <div className="detail-empty"><span className="empty-icon"><Icon name="file" size={24} /></span><h3>Waiting for pipeline stages</h3><p>Stage report tabs appear here as soon as a scan is selected.</p></div>}
                 </div>
               </>}
           </section>
