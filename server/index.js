@@ -6,6 +6,7 @@ import express from 'express';
 import cors from 'cors';
 import { spawn } from 'child_process';
 import { ScanManager } from './scanManager.js';
+import { createScanReportPdf } from './reportPdf.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -256,6 +257,23 @@ db.serialize(() => {
 app.get('/api/health', (_, res) => res.json({ ok: true, service: 'elite-recon-dashboard' }));
 app.get('/api/scans', (_, res) => db.all('SELECT * FROM scans ORDER BY created_at DESC', [], (error, rows) => error ? res.status(500).json({ error: error.message }) : res.json({ scans: rows })));
 app.get('/api/scans/:id', (req, res) => db.get('SELECT * FROM scans WHERE id = ?', [req.params.id], (error, scan) => { if (error) return res.status(500).json({ error: error.message }); if (!scan) return res.status(404).json({ error: 'Scan not found' }); db.all('SELECT * FROM scan_stages WHERE scan_id = ? ORDER BY phase', [req.params.id], (stageError, stages) => stageError ? res.status(500).json({ error: stageError.message }) : res.json({ scan, stages })); }));
+app.get('/api/scans/:id/report.pdf', (req, res) => db.get('SELECT * FROM scans WHERE id = ?', [req.params.id], (error, scan) => {
+  if (error) return res.status(500).json({ error: error.message });
+  if (!scan) return res.status(404).json({ error: 'Scan not found' });
+  if (['queued', 'running'].includes(scan.status)) return res.status(409).json({ error: 'The PDF report is available after the scan finishes.' });
+  if (!absoluteOutput(scan)) return res.status(400).json({ error: 'Invalid scan output directory.' });
+  db.all('SELECT * FROM scan_stages WHERE scan_id = ? ORDER BY phase', [scan.id], async (stageError, stages) => {
+    if (stageError) return res.status(500).json({ error: stageError.message });
+    try {
+      const pdf = await createScanReportPdf(scan, stages);
+      const filename = `recon-report-${String(scan.target).replace(/[^a-zA-Z0-9.-]/g, '-')}-${scan.id}.pdf`;
+      res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${filename}"` }).send(pdf);
+    } catch (pdfError) {
+      console.error(`Unable to generate report for scan ${scan.id}: ${pdfError.message}`);
+      if (!res.headersSent) res.status(500).json({ error: 'Unable to generate the PDF report.' });
+    }
+  });
+}));
 app.get('/api/scans/:id/artifacts', (req, res) => db.get('SELECT * FROM scans WHERE id = ?', [req.params.id], (error, scan) => { if (error) return res.status(500).json({ error: error.message }); if (!scan) return res.status(404).json({ error: 'Scan not found' }); const output = absoluteOutput(scan); if (!output) return res.status(400).json({ error: 'Invalid scan output directory.' }); res.json({ artifacts: findFiles(output) }); }));
 app.get('/api/scans/:id/artifacts/*', (req, res) => db.get('SELECT * FROM scans WHERE id = ?', [req.params.id], (error, scan) => { if (error) return res.status(500).json({ error: error.message }); if (!scan) return res.status(404).json({ error: 'Scan not found' }); const file = safeArtifactPath(scan, req.params[0]); if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.status(404).json({ error: 'Artifact not found' }); const stat = fs.statSync(file); if (stat.size > 2 * 1024 * 1024) return res.status(413).json({ error: 'Artifact is too large to display' }); res.type(path.extname(file) === '.json' ? 'application/json' : 'text/plain').send(fs.readFileSync(file, 'utf8')); }));
 app.post('/api/scans/:id/cancel', (req, res) => db.get('SELECT * FROM scans WHERE id = ?', [req.params.id], (error, scan) => {

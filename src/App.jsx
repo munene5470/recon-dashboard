@@ -311,7 +311,7 @@ export default function App() {
               : <>
                 <div className="detail-heading">
                   <div className="target-heading"><p className="eyebrow">SELECTED SCAN <span>#{selected.id}</span></p><h3>{selected.target}</h3><small>Created {formatTime(selected.created_at)}</small></div>
-                  <div className="detail-actions"><StatusBadge status={selected.status} />{['queued', 'running'].includes(selected.status)
+                  <div className="detail-actions"><StatusBadge status={selected.status} />{terminalStatuses.includes(selected.status) && <a className="secondary-button pdf-download" href={`/api/scans/${selected.id}/report.pdf`} download>Download PDF</a>}{['queued', 'running'].includes(selected.status)
                     ? <button className="icon-button danger" type="button" onClick={cancelScan} aria-label="Cancel scan" title="Cancel scan"><Icon name="x" /></button>
                     : <button className="icon-button danger" type="button" onClick={deleteScan} aria-label="Delete scan" title="Delete scan"><Icon name="trash" /></button>}</div>
                 </div>
